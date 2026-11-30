@@ -349,3 +349,27 @@ html[data-theme='dark'] :is(input, textarea, select):not([type='checkbox']):not(
     }
 }
 
+/* The page while the next one loads after a tap on a bottom tab (resources/js/nav-feedback.js).
+   With reduced motion it only dims, without blur or transition. */
+main.nav-leaving {
+    opacity: 0.55;
+    filter: blur(1.5px);
+    pointer-events: none;
+    transition:
+        opacity 150ms ease-out,
+        filter 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    main.nav-leaving {
+        filter: none;
+        transition: none;
+    }
+}
+
+/* The busy overlay (x-ui.busy-overlay) is shown and hidden with the hidden attribute; its grid class
+   must not win over that. */
+[data-busy-overlay][hidden] {
+    display: none !important;
+}
+

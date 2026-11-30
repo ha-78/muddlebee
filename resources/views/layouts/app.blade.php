@@ -54,5 +54,7 @@
             @endif
             @yield('content')
         </main>
+
+        <x-ui.busy-overlay />
     </body>
 </html>

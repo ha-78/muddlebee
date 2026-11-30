@@ -157,3 +157,25 @@ it('leaves the login header on the shared fallback', function () {
         ->assertDontSee('bg-panel', false)
         ->assertDontSee('var(--color-', false);
 });
+
+it('gives the bottom tabs what the tap feedback script needs', function () {
+    $content = $this->actingAs(User::factory()->create())
+        ->get(route('lists.index'))
+        ->assertSuccessful()
+        ->assertSee('data-section-tabs', false)
+        ->assertSee('data-active-class="bg-white text-field-ink shadow-sm"', false)
+        ->assertSee('data-inactive-class="bg-tonal text-ink"', false)
+        ->getContent();
+
+    $sections = Section::header();
+
+    expect(substr_count($content, 'data-section-tab '))->toBe(count($sections))
+        ->and(substr_count($content, 'data-tab-chip'))->toBe(count($sections))
+        ->and(substr_count($content, 'data-tab-label'))->toBe(count($sections))
+        // Only the bottom tabs carry the hooks; the desktop top nav doesn't.
+        ->and(substr_count($content, 'data-section-tabs'))->toBe(1);
+
+    foreach ($sections as $section) {
+        expect($content)->toContain('data-section-color="'.$section->color().'"');
+    }
+});

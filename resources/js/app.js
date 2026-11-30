@@ -4,6 +4,8 @@ import { avatarPicker } from './avatar-picker.js';
 import { copyText } from './copy-text.js';
 import { mealPlanner } from './meal-planner.js';
 import { mealRating } from './meal-rating.js';
+import { initFormBusy } from './form-busy.js';
+import { initNavFeedback } from './nav-feedback.js';
 import { formatPostedTimes } from './posted-at.js';
 import { applyTheme, readThemePreference } from './theme.js';
 
@@ -224,5 +226,7 @@ document.addEventListener('alpine:init', () => {
 });
 
 formatPostedTimes();
+initNavFeedback();
+initFormBusy();
 Alpine.plugin(sort);
 Alpine.start();
