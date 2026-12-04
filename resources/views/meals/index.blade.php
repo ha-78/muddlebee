@@ -65,19 +65,31 @@
             <p class="rounded-card border border-surface-line bg-surface px-4 py-3 text-[15px] text-muted">{{ $status->emptyMessage() }}</p>
         @else
             @if ($status === App\Enums\MealStatus::Wishlist)
-                {{-- Nyast / Högst betyg --}}
+                {{-- Nyast / Högst betyg / Flest betyg (MealService::sorts()), then a button that turns the order around.
+                     The links only carry dir when it isn't the default (descending). --}}
+                @php($ascending = $direction === App\Services\MealService::DIR_ASC)
                 <div class="flex items-center justify-end gap-1 text-[13px]" role="group" aria-label="{{ __('meals.sort') }}">
-                    @foreach ([App\Services\MealService::SORT_NEWEST => __('meals.sort_newest'), App\Services\MealService::SORT_RATING => __('meals.sort_rating')] as $value => $label)
+                    @foreach (App\Services\MealService::sorts() as $value)
                         <a
-                            href="{{ route('meals.index', ['status' => 'wishlist', 'sort' => $value]) }}"
+                            href="{{ route('meals.index', ['status' => 'wishlist', 'sort' => $value, ...($ascending ? ['dir' => 'asc'] : [])]) }}"
                             @if ($sort === $value) aria-current="true" @endif
                             @class([
                                 'inline-flex h-8 items-center rounded-full px-3',
                                 'bg-tonal font-semibold text-tonal-ink' => $sort === $value,
                                 'font-medium text-muted' => $sort !== $value,
                             ])
-                        >{{ $label }}</a>
+                        >{{ __('meals.sort_'.$value) }}</a>
                     @endforeach
+
+                    <a
+                        href="{{ route('meals.index', ['status' => 'wishlist', 'sort' => $sort, ...($ascending ? [] : ['dir' => 'asc'])]) }}"
+                        aria-label="{{ $ascending ? __('meals.sort_ascending') : __('meals.sort_descending') }}"
+                        title="{{ $ascending ? __('meals.sort_ascending') : __('meals.sort_descending') }}"
+                        data-sort-direction="{{ $direction }}"
+                        class="ml-1 grid size-8 place-items-center rounded-full bg-tonal text-tonal-ink"
+                    >
+                        <x-icon :name="$ascending ? 'bars-arrow-up' : 'bars-arrow-down'" size="4.5" stroke="2" />
+                    </a>
                 </div>
             @endif
 

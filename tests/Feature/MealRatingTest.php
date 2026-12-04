@@ -219,10 +219,52 @@ it('sorts the wishlist by rating, unrated meals counting as three', function () 
         ->and($service->list($user, App\Enums\MealStatus::Wishlist)->pluck('name')->all())
         ->toBe(['Låg', 'Ingen', 'Hög', 'Hög och många']);
 
+    // Most ratings first; equal counts by rating, then newest.
+    expect($service->list($user, App\Enums\MealStatus::Wishlist, App\Services\MealService::SORT_COUNT)->pluck('name')->all())
+        ->toBe(['Hög och många', 'Hög', 'Låg', 'Ingen']);
+
     $this->actingAs($user)
         ->get(route('meals.index', ['sort' => 'rating']))
         ->assertSuccessful()
         ->assertViewHas('sort', 'rating');
+
+    $this->actingAs($user)
+        ->get(route('meals.index', ['sort' => 'count']))
+        ->assertSuccessful()
+        ->assertViewHas('sort', 'count')
+        ->assertSee(__('meals.sort_count'))
+        ->assertSee('href="'.e(route('meals.index', ['status' => 'wishlist', 'sort' => 'count'])).'"', false);
+
+    $this->actingAs($user)
+        ->get(route('meals.index', ['sort' => 'cooked']))
+        ->assertViewHas('sort', 'newest');
+
+    // Ascending turns each order around.
+    expect($service->list($user, App\Enums\MealStatus::Wishlist, App\Services\MealService::SORT_RATING, 'asc')->pluck('name')->all())
+        ->toBe(['Låg', 'Ingen', 'Hög', 'Hög och många'])
+        ->and($service->list($user, App\Enums\MealStatus::Wishlist, App\Services\MealService::SORT_COUNT, 'asc')->pluck('name')->all())
+        ->toBe(['Ingen', 'Låg', 'Hög', 'Hög och många'])
+        ->and($service->list($user, App\Enums\MealStatus::Wishlist, App\Services\MealService::SORT_NEWEST, 'asc')->pluck('name')->all())
+        ->toBe(['Hög och många', 'Hög', 'Ingen', 'Låg']);
+
+    // The direction button flips the current sort; the sort links keep the direction.
+    $this->actingAs($user)
+        ->get(route('meals.index', ['sort' => 'count']))
+        ->assertViewHas('direction', 'desc')
+        ->assertSee('data-sort-direction="desc"', false)
+        ->assertSee('href="'.e(route('meals.index', ['status' => 'wishlist', 'sort' => 'count', 'dir' => 'asc'])).'"', false)
+        ->assertSee('aria-label="'.e(__('meals.sort_descending')).'"', false);
+
+    $this->actingAs($user)
+        ->get(route('meals.index', ['sort' => 'count', 'dir' => 'asc']))
+        ->assertViewHas('direction', 'asc')
+        ->assertSee('data-sort-direction="asc"', false)
+        ->assertSee('href="'.e(route('meals.index', ['status' => 'wishlist', 'sort' => 'count'])).'"', false)
+        ->assertSee('href="'.e(route('meals.index', ['status' => 'wishlist', 'sort' => 'rating', 'dir' => 'asc'])).'"', false);
+
+    $this->actingAs($user)
+        ->get(route('meals.index', ['dir' => 'sideways']))
+        ->assertViewHas('direction', 'desc');
 
     $this->actingAs($user)
         ->get(route('meals.index', ['sort' => 'nonsense']))

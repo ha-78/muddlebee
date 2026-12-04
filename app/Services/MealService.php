@@ -21,6 +21,24 @@ class MealService
 
     public const SORT_RATING = 'rating';
 
+    public const SORT_COUNT = 'count';
+
+    /** Highest, most or newest first (the default). */
+    public const DIR_DESC = 'desc';
+
+    /** The same order turned around: lowest, fewest or oldest first. */
+    public const DIR_ASC = 'asc';
+
+    /**
+     * The wishlist's sort options, in the order the switch shows them.
+     *
+     * @return list<string>
+     */
+    public static function sorts(): array
+    {
+        return [self::SORT_NEWEST, self::SORT_RATING, self::SORT_COUNT];
+    }
+
     public function __construct(private CalendarService $calendar) {}
 
     /**
@@ -29,10 +47,14 @@ class MealService
     /**
      * The meals with one status, newest first. The wishlist also loads each meal's average rating,
      * number of ratings and the user's own rating, and can be sorted by rating ("rating": highest
-     * first, unrated counting as 3, then most ratings, then newest). Other statuses load no ratings.
+     * first, unrated counting as 3, then most ratings, then newest) or by number of ratings ("count":
+     * most first, then highest rated, then newest). $direction "asc" turns the whole order around
+     * (oldest, lowest or fewest first). Other statuses load no ratings and only follow the direction.
      */
-    public function list(User $user, MealStatus $status, string $sort = self::SORT_NEWEST): Collection
+    public function list(User $user, MealStatus $status, string $sort = self::SORT_NEWEST, string $direction = self::DIR_DESC): Collection
     {
+        $direction = $direction === self::DIR_ASC ? 'asc' : 'desc';
+
         $query = Meal::query()
             ->with('user')
             ->forContext($user)
@@ -51,12 +73,17 @@ class MealService
                 ]);
 
             if ($sort === self::SORT_RATING) {
-                $query->orderByRaw('coalesce(ratings_avg_rating, ?) desc', [MealRatingService::DEFAULT_STARS])
-                    ->orderByDesc('ratings_count');
+                $query->orderByRaw('coalesce(ratings_avg_rating, ?) '.$direction, [MealRatingService::DEFAULT_STARS])
+                    ->orderBy('ratings_count', $direction);
+            }
+
+            if ($sort === self::SORT_COUNT) {
+                $query->orderBy('ratings_count', $direction)
+                    ->orderByRaw('coalesce(ratings_avg_rating, ?) '.$direction, [MealRatingService::DEFAULT_STARS]);
             }
         }
 
-        return $query->orderByDesc($query->qualifyColumn('id'))->get();
+        return $query->orderBy($query->qualifyColumn('id'), $direction)->get();
     }
 
     /**

@@ -76,6 +76,9 @@ return [
     'sort' => 'Sort',
     'sort_newest' => 'Newest',
     'sort_rating' => 'Highest rated',
+    'sort_count' => 'Most ratings',
+    'sort_descending' => 'Descending order. Switch to ascending',
+    'sort_ascending' => 'Ascending order. Switch to descending',
     'tags' => [
         'title' => 'Tags',
         'manage' => 'Manage tags',

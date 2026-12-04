@@ -58,14 +58,16 @@ class MealsController extends Controller
             ]);
         }
 
-        $sort = $request->query('sort') === MealService::SORT_RATING ? MealService::SORT_RATING : MealService::SORT_NEWEST;
+        $sort = in_array($request->query('sort'), MealService::sorts(), true) ? $request->query('sort') : MealService::SORT_NEWEST;
+        $direction = $request->query('dir') === MealService::DIR_ASC ? MealService::DIR_ASC : MealService::DIR_DESC;
 
         return view('meals.index', [
             'status' => $status,
             'tabs' => $tabs,
             'tags' => $status === MealStatus::Wishlist ? $tags->forUser($user) : collect(),
             'sort' => $sort,
-            'meals' => $meals->list($user, $status, $sort),
+            'direction' => $direction,
+            'meals' => $meals->list($user, $status, $sort, $direction),
             'shortlist' => $status === MealStatus::Wishlist ? $meals->list($user, MealStatus::Shortlist) : collect(),
         ]);
     }

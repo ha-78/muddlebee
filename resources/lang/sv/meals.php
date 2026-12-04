@@ -76,6 +76,9 @@ return [
     'sort' => 'Sortera',
     'sort_newest' => 'Nyast',
     'sort_rating' => 'Högst betyg',
+    'sort_count' => 'Flest betyg',
+    'sort_descending' => 'Fallande ordning. Byt till stigande',
+    'sort_ascending' => 'Stigande ordning. Byt till fallande',
     'tags' => [
         'title' => 'Taggar',
         'manage' => 'Hantera taggar',
