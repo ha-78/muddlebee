@@ -21,6 +21,8 @@ it('puts the busy overlay, hidden, on signed-in pages and on the login page', fu
 
         expect($content)
             ->toMatch('/<div\s+data-busy-overlay\s+hidden/')
-            ->toMatch('/<span role="status" class="sr-only" data-busy-status/');
+            ->toMatch('/<span aria-live="polite" aria-atomic="true" class="sr-only" data-busy-status/')
+            // role="status" is kept for real status messages, so pages without one have none.
+            ->not->toContain('role="status"');
     }
 });

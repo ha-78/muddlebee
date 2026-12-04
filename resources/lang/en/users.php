@@ -99,6 +99,7 @@ return [
         'rate-meals' => 'Rate meals',
         'add-meals-to-shortlist' => 'Add meals to the short list',
         'plan-meals' => 'Plan meals',
+        'add-meals-directly' => 'Add meals straight to the plan',
         'create-notifications' => 'Create notifications',
         'create-votes' => 'Create votes',
         'vote-in-votes' => 'Vote in votes',

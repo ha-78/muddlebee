@@ -1,25 +1,40 @@
 @props(['shortlist' => null])
 
 {{-- The meal planner's sheets. A day opens "pick-meal" with the window event "plan-date"
-     ({ date, heading }) and lists the shortlist; a meal opens "pick-day" with "plan-meal"
-     ({ id, name, date }) and asks for a day. After a failed save, "pick-day" opens again. --}}
+     ({ date, heading }) and lists the shortlist; those who may (MealPolicy::createPlannedMeal) can also write a new
+     meal straight onto the day at the bottom. A meal opens "pick-day" with "plan-meal" ({ id, name, date })
+     and asks for a day. After a failed save, the sheet that was used opens again. --}}
 @php
     $failed = $errors->has('date') && old('form') === 'pick-day' ? (int) old('meal_id') : null;
     $retry = $failed
         ? ['id' => $failed, 'name' => (string) old('meal_name'), 'date' => (string) old('date')]
         : ['id' => null, 'name' => '', 'date' => today()->toDateString()];
     $planUrl = route('meals.plan', ['meal' => '__MEAL__']);
+    $canCreatePlannedMeal = auth()->user()->can('createPlannedMeal', App\Models\Meal::class);
+    $createPlannedMealFailed = $canCreatePlannedMeal && old('form') === 'create-planned-meal' && $errors->hasAny(['new_meal_name', 'date']);
 @endphp
 
 <div {{ $attributes }}>
     @if ($shortlist !== null)
-        <x-ui.sheet name="pick-meal" :title="__('meals.pick_meal')" :close="__('layout.close')">
-            <div x-data="{ date: '', heading: '' }" x-on:plan-date.window="date = $event.detail.date; heading = $event.detail.heading" class="space-y-3">
-                <p class="text-[14px] text-muted" x-text="heading"></p>
+        <x-ui.sheet
+            name="pick-meal"
+            :title="$canCreatePlannedMeal ? __('meals.pick_or_add_meal') : __('meals.pick_meal')"
+            :close="__('layout.close')"
+            :open="$createPlannedMealFailed"
+            :autofocus="$shortlist->isEmpty()"
+        >
+            <div
+                x-data="{ date: @js($createPlannedMealFailed ? (string) old('date') : ''), heading: @js($createPlannedMealFailed ? (string) old('day_heading') : '') }"
+                x-on:plan-date.window="date = $event.detail.date; heading = $event.detail.heading"
+                class="space-y-3"
+            >
+                <p class="text-[14px] text-muted" x-text="heading">{{ $createPlannedMealFailed ? old('day_heading') : '' }}</p>
 
                 @if ($shortlist->isEmpty())
-                    <p class="rounded-card border border-surface-line bg-surface px-4 py-3 text-[15px] text-muted">{{ __('meals.shortlist_empty') }}</p>
-                    <a href="{{ route('meals.index') }}" class="inline-flex h-11 w-full items-center justify-center rounded-field bg-tonal px-4 text-[15px] font-semibold text-tonal-ink">{{ __('meals.to_shortlist') }}</a>
+                    <p class="rounded-card border border-surface-line bg-surface px-4 py-3 text-[15px] text-muted">{{ $canCreatePlannedMeal ? __('meals.shortlist_empty_short') : __('meals.shortlist_empty') }}</p>
+                    @unless ($canCreatePlannedMeal)
+                        <a href="{{ route('meals.index') }}" class="inline-flex h-11 w-full items-center justify-center rounded-field bg-tonal px-4 text-[15px] font-semibold text-tonal-ink">{{ __('meals.to_shortlist') }}</a>
+                    @endunless
                 @else
                     <div class="divide-y divide-surface-line overflow-hidden rounded-card border border-surface-line bg-surface">
                         @foreach ($shortlist as $meal)
@@ -35,6 +50,35 @@
                             </form>
                         @endforeach
                     </div>
+                @endif
+
+                @if ($canCreatePlannedMeal)
+                    {{-- A new meal straight onto the day, without the wishlist and the shortlist. --}}
+                    <form method="POST" action="{{ route('meals.create-planned-meal') }}" class="space-y-3 pt-2" data-create-planned-meal>
+                        @csrf
+                        <input type="hidden" name="form" value="create-planned-meal">
+                        <input type="hidden" name="date" value="{{ $createPlannedMealFailed ? old('date') : '' }}" x-bind:value="date">
+                        <input type="hidden" name="day_heading" value="{{ $createPlannedMealFailed ? old('day_heading') : '' }}" x-bind:value="heading">
+
+                        @if ($createPlannedMealFailed)
+                            @error('date')
+                                <x-ui.message type="error" :dismissible="false">{{ $message }}</x-ui.message>
+                            @enderror
+                        @endif
+
+                        <x-ui.field
+                            :label="__('meals.new_meal')"
+                            name="new_meal_name"
+                            :value="$createPlannedMealFailed ? old('new_meal_name') : ''"
+                            :placeholder="__('meals.new_meal_placeholder')"
+                            :show-error="$createPlannedMealFailed"
+                            required
+                            maxlength="255"
+                            autocomplete="off"
+                        />
+
+                        <x-ui.button type="submit" class="w-full">{{ __('meals.create_planned_meal') }}</x-ui.button>
+                    </form>
                 @endif
             </div>
         </x-ui.sheet>

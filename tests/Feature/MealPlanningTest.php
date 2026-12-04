@@ -306,3 +306,91 @@ it('lets planners drag meals between days and the shortlist', function () {
         ->assertDontSee('x-sort:group', false)
         ->assertDontSee('x-sort:handle', false);
 });
+
+it('gives only admins the add-meals-directly feature by default', function () {
+    expect(User::factory()->create()->allows(Feature::AddMealsDirectly))->toBeFalse()
+        ->and(User::factory()->withFeatures(Feature::PlanMeals)->create()->allows(Feature::AddMealsDirectly))->toBeFalse()
+        ->and(User::factory()->withRole(App\Enums\Role::Admin)->create()->allows(Feature::AddMealsDirectly))->toBeTrue();
+});
+
+it('offers writing a new meal in the pick-meal sheet to admins and planners with the feature', function () {
+    $admin = User::factory()->withRole(App\Enums\Role::Admin)->create();
+    $direct = User::factory()->withFeatures(Feature::PlanMeals, Feature::AddMealsDirectly)->create();
+    $planner = User::factory()->withFeatures(Feature::PlanMeals)->create();
+    Meal::factory()->for($planner)->create(['name' => 'Kortad pasta', 'status' => MealStatus::Shortlist]);
+
+    foreach ([$admin, $direct] as $user) {
+        $this->actingAs($user)
+            ->get(route('meals.index', ['status' => 'planned']))
+            ->assertSuccessful()
+            ->assertSee(__('meals.pick_or_add_meal'))
+            ->assertSeeInOrder(['Kortad pasta', 'action="'.route('meals.create-planned-meal').'"'], false)
+            ->assertSee('name="new_meal_name"', false)
+            ->assertSee(__('meals.create_planned_meal'));
+    }
+
+    $this->actingAs($planner)
+        ->get(route('meals.index', ['status' => 'planned']))
+        ->assertSuccessful()
+        ->assertSee(__('meals.pick_meal'))
+        ->assertDontSee('action="'.route('meals.create-planned-meal').'"', false)
+        ->assertDontSee('name="new_meal_name"', false);
+});
+
+it('writes a new meal straight onto a day', function () {
+    $user = User::factory()->withFeatures(Feature::PlanMeals, Feature::AddMealsDirectly)->create();
+
+    $this->actingAs($user)
+        ->post(route('meals.create-planned-meal'), [
+            'form' => 'create-planned-meal',
+            'new_meal_name' => '  Pannkakor ',
+            'date' => '2026-11-18',
+        ])
+        ->assertRedirect(route('meals.index', ['status' => 'planned', 'date' => '2026-11-18']))
+        ->assertSessionHas('status');
+
+    $meal = Meal::query()->sole();
+
+    expect($meal->name)->toBe('Pannkakor')
+        ->and($meal->status)->toBe(MealStatus::Planned)
+        ->and($meal->user_id)->toBe($user->id)
+        ->and($meal->context_id)->toBe($user->currentContextId())
+        ->and($meal->planned_at)->not->toBeNull()
+        ->and($meal->calendarDate->is(dayRow($user, '2026-11-18')))->toBeTrue();
+
+    $this->actingAs($user)
+        ->get(route('meals.index', ['status' => 'planned']))
+        ->assertSee('Pannkakor');
+});
+
+it('refuses new meals straight onto a day without the feature', function () {
+    $planner = User::factory()->withFeatures(Feature::PlanMeals)->create();
+    $direct = User::factory()->withFeatures(Feature::AddMealsDirectly)->create();
+    $reader = User::factory()->withRole(App\Enums\Role::Reader)->create();
+
+    foreach ([$planner, $direct, $reader] as $user) {
+        $this->actingAs($user)
+            ->post(route('meals.create-planned-meal'), ['new_meal_name' => 'Tacos', 'date' => '2026-11-18'])
+            ->assertForbidden();
+    }
+
+    expect(Meal::query()->count())->toBe(0)
+        ->and(CalendarDate::query()->count())->toBe(0);
+});
+
+it('needs a name and a day from today on for a new meal, and reopens the sheet', function () {
+    $user = User::factory()->withRole(App\Enums\Role::Admin)->create();
+
+    $this->actingAs($user)
+        ->from(route('meals.index', ['status' => 'planned']))
+        ->post(route('meals.create-planned-meal'), ['form' => 'create-planned-meal', 'new_meal_name' => '   ', 'date' => '2026-11-15', 'day_heading' => 'söndag 15 november'])
+        ->assertRedirect(route('meals.index', ['status' => 'planned']));
+
+    $this->actingAs($user)
+        ->get(route('meals.index', ['status' => 'planned']))
+        ->assertSuccessful()
+        ->assertSee('x-data="{ open: true }"', false)
+        ->assertSee('söndag 15 november');
+
+    expect(Meal::query()->count())->toBe(0);
+});

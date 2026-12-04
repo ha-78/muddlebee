@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\MealStatus;
 use App\Http\Requests\PlanMealRequest;
+use App\Http\Requests\CreatePlannedMealRequest;
 use App\Http\Requests\StoreMealRequest;
 use App\Http\Requests\UnplanMealRequest;
 use App\Http\Requests\UpdateMealRequest;
@@ -73,6 +74,14 @@ class MealsController extends Controller
         }
 
         return back(fallback: route('meals.index', ['status' => 'planned']))
+            ->with('status', __('meals.planned_on', ['name' => $meal->name, 'day' => $meal->calendarDate->heading]));
+    }
+
+    public function createPlannedMeal(CreatePlannedMealRequest $request, MealService $meals): RedirectResponse
+    {
+        $meal = $meals->createPlannedMeal($request->user(), $request->validated('new_meal_name'), $request->day());
+
+        return to_route('meals.index', ['status' => 'planned', 'date' => $meal->calendarDate->datetime])
             ->with('status', __('meals.planned_on', ['name' => $meal->name, 'day' => $meal->calendarDate->heading]));
     }
 

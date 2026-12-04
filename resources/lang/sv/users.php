@@ -99,6 +99,7 @@ return [
         'rate-meals' => 'Betygsätta måltider',
         'add-meals-to-shortlist' => 'Lägg måltider på kortlistan',
         'plan-meals' => 'Planera måltider',
+        'add-meals-directly' => 'Lägga till måltider direkt i planeringen',
         'create-notifications' => 'Skapa notiser',
         'create-votes' => 'Skapa omröstningar',
         'vote-in-votes' => 'Rösta i omröstningar',

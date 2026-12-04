@@ -1,6 +1,7 @@
 {{-- Covers the page while a posted form waits for the server (resources/js/form-busy.js shows it after a
      short delay). The bee sits in a chip with a spinning ring around it; with reduced motion the ring
-     stands still. The status text lives outside the overlay, so screen readers hear it when it is set. --}}
+     stands still. The status text lives outside the overlay, so screen readers hear it when it is set. It is a plain
+     aria-live region, not role="status", which is kept for the status messages (x-ui.message). --}}
 <div
     data-busy-overlay
     hidden
@@ -11,4 +12,4 @@
         <x-logo-mark class="size-10" />
     </span>
 </div>
-<span role="status" class="sr-only" data-busy-status data-text="{{ __('layout.saving') }}"></span>
+<span aria-live="polite" aria-atomic="true" class="sr-only" data-busy-status data-text="{{ __('layout.saving') }}"></span>

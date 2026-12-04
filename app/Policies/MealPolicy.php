@@ -31,6 +31,15 @@ class MealPolicy
     }
 
     /**
+     * Writing a new meal straight onto a day in the planner, skipping the wishlist and the shortlist:
+     * planners with AddMealsDirectly (admins have every feature).
+     */
+    public function createPlannedMeal(User $actor): bool
+    {
+        return $this->plan($actor) && $actor->allows(Feature::AddMealsDirectly);
+    }
+
+    /**
      * Copying a planned meal back onto the wishlist.
      */
     public function wishAgain(User $actor, Meal $meal): bool

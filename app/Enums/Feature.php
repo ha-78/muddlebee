@@ -19,6 +19,7 @@ enum Feature: string
     case RateMeals = 'rate-meals';
     case AddMealsToShortlist = 'add-meals-to-shortlist';
     case PlanMeals = 'plan-meals';
+    case AddMealsDirectly = 'add-meals-directly';
 
     public function section(): Section
     {
@@ -27,7 +28,7 @@ enum Feature: string
             self::CreateNotifications => Section::Calendar,
             self::PublishLists, self::AddItemsToSharedLists => Section::Lists,
             self::PublishBookmarks => Section::Bookmarks,
-            self::AddMealsToWishlist, self::RateMeals, self::AddMealsToShortlist, self::PlanMeals => Section::Meals,
+            self::AddMealsToWishlist, self::RateMeals, self::AddMealsToShortlist, self::PlanMeals, self::AddMealsDirectly => Section::Meals,
         };
     }
 

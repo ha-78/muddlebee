@@ -197,6 +197,30 @@ class MealService
     }
 
     /**
+     * Write a new meal straight onto a day, without the wishlist and the shortlist on the way.
+     */
+    public function createPlannedMeal(User $actor, string $name, CarbonInterface $day): Meal
+    {
+        if (! $actor->can('createPlannedMeal', Meal::class)) {
+            throw new AuthorizationException;
+        }
+
+        return DB::transaction(function () use ($actor, $name, $day): Meal {
+            $date = $this->calendar->findOrCreate($actor, $day);
+
+            $meal = $actor->meals()->create([
+                'context_id' => $actor->currentContextId(),
+                'name' => $name,
+                'status' => MealStatus::Planned,
+                'calendar_date_id' => $date->getKey(),
+                'planned_at' => now(),
+            ]);
+
+            return $meal->setRelation('calendarDate', $date);
+        });
+    }
+
+    /**
      * Take a planned meal off its day and put it back on the shortlist.
      */
     public function unplan(User $actor, Meal $meal): void
