@@ -1,5 +1,11 @@
 @extends('layouts.app')
 
+@can('viewAny', App\Models\MealTag::class)
+    @section('actions')
+        <a href="{{ route('meals.tags.index') }}" class="inline-flex h-11 items-center rounded-field bg-tonal px-4 text-[15px] font-semibold text-tonal-ink">{{ __('meals.tags.manage') }}</a>
+    @endsection
+@endcan
+
 @section('content')
     <div class="space-y-4">
         @error('meal')
@@ -21,7 +27,7 @@
 
         @if ($status === App\Enums\MealStatus::Wishlist && $shortlist->isNotEmpty())
             @can('plan', App\Models\Meal::class)
-                <x-meals.plan-sheets />
+                <x-meals.plan-sheets :tags="$tags" />
             @endcan
 
             {{-- The shortlist has no tab of its own: it sits at the top of the wishlist tab. --}}

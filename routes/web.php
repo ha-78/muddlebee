@@ -11,6 +11,7 @@ use App\Http\Controllers\InviteController;
 use App\Http\Controllers\ListController;
 use App\Http\Controllers\ListItemController;
 use App\Http\Controllers\MealRatingController;
+use App\Http\Controllers\MealTagController;
 use App\Http\Controllers\MealsController;
 use App\Http\Controllers\NoticeController;
 use App\Http\Controllers\PasswordResetLinkController;
@@ -63,6 +64,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('/bookmarks/{bookmark}', [BookmarkController::class, 'destroy'])->name('bookmarks.destroy');
 
     Route::get('/meals', [MealsController::class, 'index'])->name('meals.index');
+    Route::get('/meals/tags', [MealTagController::class, 'index'])->name('meals.tags.index');
+    Route::post('/meals/tags', [MealTagController::class, 'store'])->name('meals.tags.store');
+    Route::patch('/meals/tags/{tag}', [MealTagController::class, 'update'])->name('meals.tags.update');
+    Route::delete('/meals/tags/{tag}', [MealTagController::class, 'destroy'])->name('meals.tags.destroy');
     Route::post('/meals', [MealsController::class, 'store'])->name('meals.store');
     Route::patch('/meals/{meal}', [MealsController::class, 'update'])->name('meals.update');
     Route::patch('/meals/{meal}/status', [MealsController::class, 'updateStatus'])->name('meals.status');

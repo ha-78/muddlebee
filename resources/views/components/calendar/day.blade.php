@@ -58,6 +58,10 @@
                 @foreach ($date->loaded('meals') as $meal)
                     <span @class(['inline-flex max-w-full items-center gap-1.5 rounded-field bg-tonal font-semibold text-tonal-ink', 'px-2.5 py-1.5 text-[14px]' => $big, 'px-2 py-1 text-[12px]' => ! $big])>
                         <x-icon name="utensils" size="4" class="shrink-0" />
+                        {{-- Tags only tell meals apart: with a single meal on the day they are left out to save space. --}}
+                        @if ($date->loaded('meals')->count() > 1 && $meal->tag_id !== null && $meal->tag !== null)
+                            <span class="shrink-0 font-medium opacity-75" data-meal-tag>{{ $meal->tag->name }}</span>
+                        @endif
                         <span class="truncate">{{ $meal->name }}</span>
                     </span>
                 @endforeach

@@ -13,6 +13,7 @@ use App\Http\Requests\WishMealAgainRequest;
 use App\Models\Meal;
 use App\Services\CalendarService;
 use App\Services\MealService;
+use App\Services\MealTagService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -22,7 +23,7 @@ use Illuminate\View\View;
 
 class MealsController extends Controller
 {
-    public function index(Request $request, MealService $meals, CalendarService $calendar): View|RedirectResponse
+    public function index(Request $request, MealService $meals, CalendarService $calendar, MealTagService $tags): View|RedirectResponse
     {
         Gate::authorize('viewAny', Meal::class);
 
@@ -40,11 +41,12 @@ class MealsController extends Controller
 
         if ($status === MealStatus::Planned) {
             $days = $calendar->days($user, today(), CalendarService::HORIZON);
-            Collection::make($days->flatMap(fn ($day) => $day->loaded('meals'))->all())->load('user');
+            Collection::make($days->flatMap(fn ($day) => $day->loaded('meals'))->all())->load(['user', 'tag']);
 
             return view('meals.index', [
                 'status' => $status,
                 'tabs' => $tabs,
+                'tags' => $tags->forUser($user),
                 'meals' => collect(),
                 'days' => $days,
                 'later' => $meals->plannedFrom($user, today()->addDays(CalendarService::HORIZON)),
@@ -59,6 +61,7 @@ class MealsController extends Controller
         return view('meals.index', [
             'status' => $status,
             'tabs' => $tabs,
+            'tags' => $status === MealStatus::Wishlist ? $tags->forUser($user) : collect(),
             'sort' => $sort,
             'meals' => $meals->list($user, $status, $sort),
             'shortlist' => $status === MealStatus::Wishlist ? $meals->list($user, MealStatus::Shortlist) : collect(),
@@ -67,7 +70,7 @@ class MealsController extends Controller
 
     public function plan(PlanMealRequest $request, Meal $meal, MealService $meals): RedirectResponse|Response
     {
-        $meal = $meals->plan($request->user(), $meal, $request->day());
+        $meal = $meals->plan($request->user(), $meal, $request->day(), $request->tag());
 
         if ($request->expectsJson()) {
             return response()->noContent();
@@ -79,7 +82,7 @@ class MealsController extends Controller
 
     public function createPlannedMeal(CreatePlannedMealRequest $request, MealService $meals): RedirectResponse
     {
-        $meal = $meals->createPlannedMeal($request->user(), $request->validated('new_meal_name'), $request->day());
+        $meal = $meals->createPlannedMeal($request->user(), $request->validated('new_meal_name'), $request->day(), $request->tag());
 
         return to_route('meals.index', ['status' => 'planned', 'date' => $meal->calendarDate->datetime])
             ->with('status', __('meals.planned_on', ['name' => $meal->name, 'day' => $meal->calendarDate->heading]));

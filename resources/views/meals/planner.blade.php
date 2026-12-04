@@ -10,7 +10,7 @@
 @endphp
 
 @if ($canPlan)
-    <x-meals.plan-sheets :shortlist="$shortlist" />
+    <x-meals.plan-sheets :shortlist="$shortlist" :tags="$tags" />
 @endif
 
 <div

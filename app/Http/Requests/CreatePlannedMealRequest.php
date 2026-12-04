@@ -3,8 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Models\Meal;
+use App\Models\MealTag;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
  * A new meal written straight onto a day in the planner's "pick-meal" sheet.
@@ -31,6 +33,7 @@ class CreatePlannedMealRequest extends FormRequest
         return [
             'new_meal_name' => ['required', 'string', 'max:255'],
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'tag_id' => ['nullable', 'integer', Rule::exists('meal_tags', 'id')->where('context_id', $this->user()->currentContextId())],
         ];
     }
 
@@ -42,7 +45,15 @@ class CreatePlannedMealRequest extends FormRequest
         return [
             'new_meal_name' => __('meals.new_meal'),
             'date' => __('meals.date'),
+            'tag_id' => __('meals.tags.label'),
         ];
+    }
+
+    public function tag(): ?MealTag
+    {
+        $id = $this->validated('tag_id');
+
+        return $id === null ? null : MealTag::query()->find($id);
     }
 
     public function day(): CarbonImmutable

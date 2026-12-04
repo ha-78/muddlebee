@@ -29,7 +29,7 @@ class CalendarService
         $end = $start->addDays($count - 1);
 
         $stored = CalendarDate::query()
-            ->with(['notices' => fn ($query) => $query->visibleTo($user)->inDayOrder(), 'meals'])
+            ->with(['notices' => fn ($query) => $query->visibleTo($user)->inDayOrder(), 'meals.tag'])
             ->where('context_id', $contextId)
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->get()

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\MealStatus;
 use App\Models\Meal;
 use App\Models\MealRating;
+use App\Models\MealTag;
 use Carbon\CarbonInterface;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -161,8 +162,9 @@ class MealService
     /**
      * Put a shortlisted meal on a day, or move a planned meal to another day.
      * The old day is removed if it is left empty.
+     * $tag sets the meal's tag (null: no tag); false keeps the tag it has, as when it is dragged to another day.
      */
-    public function plan(User $actor, Meal $meal, CarbonInterface $day): Meal
+    public function plan(User $actor, Meal $meal, CarbonInterface $day, MealTag|false|null $tag = false): Meal
     {
         if (! $actor->can('plan', $meal)) {
             throw new AuthorizationException;
@@ -174,17 +176,24 @@ class MealService
             ]);
         }
 
-        return DB::transaction(function () use ($actor, $meal, $day): Meal {
+        return DB::transaction(function () use ($actor, $meal, $day, $tag): Meal {
             $oldDate = $meal->calendarDate;
             $newDate = $this->calendar->findOrCreate($actor, $day);
+            $tagId = $tag === false ? $meal->tag_id : $tag?->getKey();
 
             if ($oldDate?->is($newDate)) {
+                // Same day: only the tag can change.
+                if ((int) $meal->tag_id !== (int) $tagId) {
+                    $meal->update(['tag_id' => $tagId]);
+                }
+
                 return $meal;
             }
 
             $meal->update([
                 'status' => MealStatus::Planned,
                 'calendar_date_id' => $newDate->getKey(),
+                'tag_id' => $tagId,
                 'planned_at' => now(),
             ]);
 
@@ -199,13 +208,13 @@ class MealService
     /**
      * Write a new meal straight onto a day, without the wishlist and the shortlist on the way.
      */
-    public function createPlannedMeal(User $actor, string $name, CarbonInterface $day): Meal
+    public function createPlannedMeal(User $actor, string $name, CarbonInterface $day, ?MealTag $tag = null): Meal
     {
         if (! $actor->can('createPlannedMeal', Meal::class)) {
             throw new AuthorizationException;
         }
 
-        return DB::transaction(function () use ($actor, $name, $day): Meal {
+        return DB::transaction(function () use ($actor, $name, $day, $tag): Meal {
             $date = $this->calendar->findOrCreate($actor, $day);
 
             $meal = $actor->meals()->create([
@@ -213,6 +222,7 @@ class MealService
                 'name' => $name,
                 'status' => MealStatus::Planned,
                 'calendar_date_id' => $date->getKey(),
+                'tag_id' => $tag?->getKey(),
                 'planned_at' => now(),
             ]);
 
@@ -221,7 +231,7 @@ class MealService
     }
 
     /**
-     * Take a planned meal off its day and put it back on the shortlist.
+     * Take a planned meal off its day and put it back on the shortlist. Its tag goes with the day.
      */
     public function unplan(User $actor, Meal $meal): void
     {
@@ -241,6 +251,7 @@ class MealService
             $meal->update([
                 'status' => MealStatus::Shortlist,
                 'calendar_date_id' => null,
+                'tag_id' => null,
                 'planned_at' => null,
             ]);
 
@@ -268,7 +279,7 @@ class MealService
     private function planned(User $user): Builder
     {
         return Meal::query()
-            ->with(['user', 'calendarDate'])
+            ->with(['user', 'calendarDate', 'tag'])
             ->forContext($user)
             ->where('meals.status', MealStatus::Planned);
     }

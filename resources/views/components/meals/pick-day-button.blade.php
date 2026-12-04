@@ -1,10 +1,10 @@
 @props(['meal', 'date' => null, 'variant' => 'tonal', 'compact' => false])
 
-{{-- Opens the "pick-day" sheet for a meal, with its day (or today) filled in. --}}
+{{-- Opens the "pick-day" sheet for a meal, with its day (or today) and its tag filled in. --}}
 <button
     type="button"
     x-data
-    x-on:click="$dispatch('plan-meal', @js(['id' => $meal->id, 'name' => $meal->name, 'date' => $date ?? today()->toDateString()])); $dispatch('open-sheet', 'pick-day')"
+    x-on:click="$dispatch('plan-meal', @js(['id' => $meal->id, 'name' => $meal->name, 'date' => $date ?? today()->toDateString(), 'tag' => $meal->tag_id])); $dispatch('open-sheet', 'pick-day')"
     aria-haspopup="dialog"
     {{ $attributes->class([
         'inline-flex items-center justify-center gap-1.5 rounded-field font-semibold',

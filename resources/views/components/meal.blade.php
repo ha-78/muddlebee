@@ -25,7 +25,12 @@
     >
         <span class="shrink-0 text-accent"><x-icon name="utensils" size="5" /></span>
         <span class="min-w-0 flex-1">
-            <span class="block text-[15px] font-semibold break-words">{{ $meal->name }}</span>
+            <span class="block text-[15px] font-semibold break-words">
+                {{ $meal->name }}
+                @if ($meal->tag_id !== null && $meal->tag !== null)
+                    <x-ui.badge class="ml-1 align-middle" data-meal-tag>{{ $meal->tag->name }}</x-ui.badge>
+                @endif
+            </span>
             @isset($rating)
                 <span class="mt-0.5 block text-[13px] text-muted">{{ $rating }}</span>
             @endisset

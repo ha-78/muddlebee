@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['context_id', 'user_id', 'name', 'recipe_link', 'comment', 'status', 'calendar_date_id', 'planned_at'])]
+#[Fillable(['context_id', 'user_id', 'name', 'recipe_link', 'comment', 'status', 'calendar_date_id', 'tag_id', 'planned_at'])]
 class Meal extends Model
 {
     /** @use HasFactory<MealFactory> */
@@ -80,6 +80,16 @@ class Meal extends Model
     public function calendarDate(): BelongsTo
     {
         return $this->belongsTo(CalendarDate::class);
+    }
+
+    /**
+     * The tag a planned meal has on its day (lunch, dinner, …), if any.
+     *
+     * @return BelongsTo<MealTag, $this>
+     */
+    public function tag(): BelongsTo
+    {
+        return $this->belongsTo(MealTag::class, 'tag_id');
     }
 
     /**
