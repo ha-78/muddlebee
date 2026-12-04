@@ -232,3 +232,55 @@ it('shows no tag picker when the household has no tags', function () {
         ->assertDontSee('name="tag_id"', false)
         ->assertDontSee(__('meals.tags.none'));
 });
+
+it('changes a planned meal\'s tag from the edit sheet', function () {
+    $planner = User::factory()->withFeatures(Feature::PlanMeals)->create();
+    $lunch = tagFor($planner, 'Lunch');
+    $dinner = tagFor($planner, 'Middag');
+    $meal = plannedWithTag($planner, '2026-11-17', $lunch);
+
+    expect($meal->toEditor())->toMatchArray(['planned' => true, 'tag' => $lunch->id]);
+
+    $this->actingAs($planner)
+        ->get(route('meals.index', ['status' => 'planned']))
+        ->assertSee('x-show="meal.planned"', false)
+        ->assertSee('x-bind:value="meal.tag ?? \'\'"', false);
+
+    $edit = fn (array $extra) => $this->actingAs($planner)
+        ->from(route('meals.index', ['status' => 'planned']))
+        ->patch(route('meals.update', $meal), ['form' => 'edit-meal', 'meal_id' => $meal->id, 'name' => 'Lasagne', ...$extra])
+        ->assertSessionHasNoErrors();
+
+    $edit(['tag_id' => $dinner->id]);
+    expect($meal->fresh()->tag_id)->toBe($dinner->id);
+
+    // No tag_id in the form (e.g. no tags in the household): the tag stays.
+    $edit(['name' => 'Lasagne al forno']);
+    expect($meal->fresh())->name->toBe('Lasagne al forno')->tag_id->toBe($dinner->id);
+
+    $edit(['tag_id' => '']);
+    expect($meal->fresh()->tag_id)->toBeNull();
+});
+
+it('only lets planners tag planned meals when editing', function () {
+    $author = User::factory()->create();
+    $tag = tagFor($author, 'Middag');
+    $planned = plannedWithTag($author, '2026-11-17', null);
+    $wish = Meal::factory()->for($author)->create(['status' => MealStatus::Wishlist]);
+
+    // The author may edit their meal, but without PlanMeals the tag is left alone.
+    $this->actingAs($author)
+        ->patch(route('meals.update', $planned), ['name' => 'Soppa', 'tag_id' => $tag->id])
+        ->assertSessionHasNoErrors();
+
+    expect($planned->fresh())->name->toBe('Soppa')->tag_id->toBeNull();
+
+    // A meal that isn't planned never gets a tag.
+    $admin = User::factory()->withRole(Role::Admin)->create();
+
+    $this->actingAs($admin)
+        ->patch(route('meals.update', $wish), ['name' => 'Gröt', 'tag_id' => $tag->id])
+        ->assertSessionHasNoErrors();
+
+    expect($wish->fresh()->tag_id)->toBeNull();
+});

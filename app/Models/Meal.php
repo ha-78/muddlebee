@@ -132,6 +132,8 @@ class Meal extends Model
             'name' => $this->name,
             'recipe_link' => $this->recipe_link ?? '',
             'comment' => $this->comment ?? '',
+            'planned' => $this->status === MealStatus::Planned,
+            'tag' => $this->tag_id,
         ];
     }
 }

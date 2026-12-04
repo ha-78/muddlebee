@@ -173,17 +173,24 @@ class MealService
     /**
      * Change a meal's name, recipe link and comment. Its status and day stay as they are.
      */
-    public function update(User $actor, Meal $meal, string $name, ?string $recipeLink, ?string $comment): Meal
+    public function update(User $actor, Meal $meal, string $name, ?string $recipeLink, ?string $comment, MealTag|false|null $tag = false): Meal
     {
         if (! $actor->can('update', $meal)) {
             throw new AuthorizationException;
         }
 
-        $meal->update([
+        $changes = [
             'name' => $name,
             'recipe_link' => $recipeLink,
             'comment' => $comment,
-        ]);
+        ];
+
+        // A planned meal's tag can be changed here too, by those who may plan; false leaves it as it is.
+        if ($tag !== false && $meal->status === MealStatus::Planned && $actor->can('plan', $meal)) {
+            $changes['tag_id'] = $tag?->getKey();
+        }
+
+        $meal->update($changes);
 
         return $meal;
     }

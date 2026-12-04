@@ -22,7 +22,7 @@
         />
 
         @if (auth()->user()->canWrite())
-            <x-meals.edit-sheet />
+            <x-meals.edit-sheet :tags="$tags" />
         @endif
 
         @if ($status === App\Enums\MealStatus::Wishlist && $shortlist->isNotEmpty())

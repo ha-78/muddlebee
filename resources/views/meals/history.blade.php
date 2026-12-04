@@ -8,7 +8,7 @@
 
     <div class="space-y-4">
         @if (auth()->user()->canWrite())
-            <x-meals.edit-sheet />
+            <x-meals.edit-sheet :tags="$tags" />
         @endif
 
         @if ($meals->isEmpty())

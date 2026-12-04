@@ -73,12 +73,13 @@ class MealsController extends Controller
     /**
      * Every meal planned before today, newest first: the page behind "Visa alla tidigare" on the planner.
      */
-    public function history(Request $request, MealService $meals): View
+    public function history(Request $request, MealService $meals, MealTagService $tags): View
     {
         Gate::authorize('viewAny', Meal::class);
 
         return view('meals.history', [
             'meals' => $meals->history($request->user(), today()),
+            'tags' => $tags->forUser($request->user()),
         ]);
     }
 
@@ -142,6 +143,7 @@ class MealsController extends Controller
             $request->validated('name'),
             $request->validated('recipe_link'),
             $request->validated('comment'),
+            $request->tag(),
         );
 
         return back(fallback: route('meals.index', ['status' => $meal->status->tab()->value]))
