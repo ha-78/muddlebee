@@ -18,6 +18,9 @@ return [
         'wishlist' => 'Back to the wishlist',
         'discarded' => 'Discard',
     ],
+    'delete_discarded' => "Delete all discarded",
+    'confirm_delete_discarded' => "{1} Delete the discarded meal for good? This can't be undone.|[2,*] Delete all :count discarded meals for good? This can't be undone.",
+    'discarded_deleted' => "{0} There were no discarded meals.|{1} 1 discarded meal is deleted.|[2,*] :count discarded meals are deleted.",
     'restore' => 'Restore',
     'moved' => [
         'shortlist' => ':name is on the shortlist.',

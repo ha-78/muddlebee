@@ -92,6 +92,20 @@
                     @endif
                 @endforeach
             </x-ui.group>
+
+            {{-- Admins can empty the Bortvalda tab for good. --}}
+            @if ($status === App\Enums\MealStatus::Discarded)
+                @can('deleteDiscarded', App\Models\Meal::class)
+                    <form method="POST" action="{{ route('meals.discarded.destroy') }}" onsubmit="return confirm(@js(trans_choice('meals.confirm_delete_discarded', $meals->count(), ['count' => $meals->count()])))">
+                        @csrf
+                        @method('DELETE')
+                        <x-ui.button type="submit" variant="danger" class="w-full">
+                            <x-icon name="trash" size="5" />
+                            {{ __('meals.delete_discarded') }}
+                        </x-ui.button>
+                    </form>
+                @endcan
+            @endif
         @endif
     </div>
 @endsection

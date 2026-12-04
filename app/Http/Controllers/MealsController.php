@@ -150,6 +150,19 @@ class MealsController extends Controller
             ->with('status', __('meals.updated'));
     }
 
+    /**
+     * "Ta bort alla" on the Bortvalda tab. The tab is hidden when it's empty, so this lands on the wishlist.
+     */
+    public function destroyDiscarded(Request $request, MealService $meals): RedirectResponse
+    {
+        Gate::authorize('deleteDiscarded', Meal::class);
+
+        $count = $meals->deleteDiscarded($request->user());
+
+        return to_route('meals.index')
+            ->with('status', trans_choice('meals.discarded_deleted', $count, ['count' => $count]));
+    }
+
     public function updateStatus(UpdateMealStatusRequest $request, Meal $meal, MealService $meals): RedirectResponse
     {
         $from = $meal->status;

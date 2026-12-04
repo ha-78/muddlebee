@@ -18,6 +18,9 @@ return [
         'wishlist' => 'Tillbaka till önskelistan',
         'discarded' => 'Välj bort',
     ],
+    'delete_discarded' => "Ta bort alla bortvalda",
+    'confirm_delete_discarded' => "{1} Ta bort den bortvalda måltiden för gott? Det går inte att ångra.|[2,*] Ta bort alla :count bortvalda måltider för gott? Det går inte att ångra.",
+    'discarded_deleted' => "{0} Det fanns inga bortvalda måltider.|{1} 1 bortvald måltid är borttagen.|[2,*] :count bortvalda måltider är borttagna.",
     'restore' => 'Återställ',
     'moved' => [
         'shortlist' => ':name är på kortlistan.',

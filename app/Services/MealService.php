@@ -242,6 +242,22 @@ class MealService
     }
 
     /**
+     * Delete every discarded meal in the actor's household from the database (their ratings go with them).
+     * Returns how many were deleted.
+     */
+    public function deleteDiscarded(User $actor): int
+    {
+        if (! $actor->can('deleteDiscarded', Meal::class)) {
+            throw new AuthorizationException;
+        }
+
+        return Meal::query()
+            ->forContext($actor)
+            ->where('status', MealStatus::Discarded)
+            ->delete();
+    }
+
+    /**
      * Write a new meal straight onto a day, without the wishlist and the shortlist on the way.
      */
     public function createPlannedMeal(User $actor, string $name, CarbonInterface $day, ?MealTag $tag = null): Meal

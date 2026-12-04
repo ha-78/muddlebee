@@ -71,6 +71,14 @@ class MealPolicy
     }
 
     /**
+     * Deleting every discarded meal in the household for good ("Ta bort alla" on Bortvalda): admins only.
+     */
+    public function deleteDiscarded(User $actor): bool
+    {
+        return $actor->role->atLeast(Role::Admin);
+    }
+
+    /**
      * Moving between the wishlist, the shortlist and discarded.
      */
     public function move(User $actor, Meal $meal): bool

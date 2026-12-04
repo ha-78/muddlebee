@@ -376,3 +376,56 @@ it('goes to the wishlist with the message when the last discarded meal is restor
 
     expect($meal->fresh()->status)->toBe(MealStatus::Wishlist);
 });
+
+it('shows the delete-all button on the Bortvalda tab to admins only', function () {
+    $admin = User::factory()->withRole(Role::Admin)->create();
+    $mover = User::factory()->withFeatures(Feature::AddMealsToShortlist)->create();
+    Meal::factory()->for($admin)->create(['name' => 'Slängd soppa', 'status' => MealStatus::Discarded]);
+
+    $this->actingAs($admin)
+        ->get(route('meals.index', ['status' => 'discarded']))
+        ->assertSuccessful()
+        ->assertSee('action="'.route('meals.discarded.destroy').'"', false)
+        ->assertSee(__('meals.delete_discarded'));
+
+    $this->actingAs($admin)
+        ->get(route('meals.index'))
+        ->assertDontSee(__('meals.delete_discarded'));
+
+    $this->actingAs($mover)
+        ->get(route('meals.index', ['status' => 'discarded']))
+        ->assertSee('Slängd soppa')
+        ->assertDontSee(__('meals.delete_discarded'));
+
+    $this->actingAs($mover)
+        ->delete(route('meals.discarded.destroy'))
+        ->assertForbidden();
+
+    expect(Meal::query()->count())->toBe(1);
+});
+
+it('deletes every discarded meal in the household for good', function () {
+    $admin = User::factory()->withRole(Role::Admin)->create();
+    $first = Meal::factory()->for($admin)->create(['status' => MealStatus::Discarded]);
+    Meal::factory()->for($admin)->create(['status' => MealStatus::Discarded]);
+    $wish = Meal::factory()->for($admin)->create(['status' => MealStatus::Wishlist]);
+    $shortlisted = Meal::factory()->for($admin)->create(['status' => MealStatus::Shortlist]);
+    App\Models\MealRating::factory()->for($first)->create(['rating' => 2]);
+    $elsewhere = Context::query()->create(['name' => 'Annan']);
+    $foreign = Meal::factory()->create(['status' => MealStatus::Discarded, 'context_id' => $elsewhere->id]);
+
+    $this->actingAs($admin)
+        ->delete(route('meals.discarded.destroy'))
+        ->assertRedirect(route('meals.index'))
+        ->assertSessionHas('status', trans_choice('meals.discarded_deleted', 2, ['count' => 2]));
+
+    expect(Meal::query()->where('status', MealStatus::Discarded)->pluck('id')->all())->toBe([$foreign->id])
+        ->and($wish->fresh())->not->toBeNull()
+        ->and($shortlisted->fresh())->not->toBeNull()
+        ->and(App\Models\MealRating::query()->count())->toBe(0);
+
+    // The tab is gone now that it's empty.
+    $this->actingAs($admin)
+        ->get(route('meals.index'))
+        ->assertDontSee(__('meals.tabs.discarded'));
+});
