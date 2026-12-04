@@ -9,6 +9,7 @@ use App\Models\MealTag;
 use Carbon\CarbonInterface;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -125,20 +126,48 @@ class MealService
     }
 
     /**
-     * Planned meals on days before $before, newest first, at most $limit.
+     * Planned meals on days from $from up to (not including) $before, newest first.
+     * The planner's "Planerat tidigare" list (config meals.earlier_days).
      *
      * @return Collection<int, Meal>
      */
-    public function plannedBefore(User $user, CarbonInterface $before, int $limit = 20): Collection
+    public function plannedBefore(User $user, CarbonInterface $before, CarbonInterface $from): Collection
+    {
+        return $this->plannedBeforeQuery($user, $before)
+            ->where('calendar_dates.date', '>=', $from->toDateString())
+            ->get();
+    }
+
+    /**
+     * Whether any meal is planned on a day before $before (the planner then links to the history page).
+     */
+    public function hasPlannedBefore(User $user, CarbonInterface $before): bool
+    {
+        return $this->plannedBeforeQuery($user, $before)->exists();
+    }
+
+    /**
+     * Every meal planned on a day before $before, newest first, a page at a time: the history page.
+     *
+     * @return LengthAwarePaginator<int, Meal>
+     */
+    public function history(User $user, CarbonInterface $before, int $perPage = 30): LengthAwarePaginator
+    {
+        return $this->plannedBeforeQuery($user, $before)->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * @return Builder<Meal>
+     */
+    private function plannedBeforeQuery(User $user, CarbonInterface $before): Builder
     {
         return $this->planned($user)
             ->join('calendar_dates', 'calendar_dates.id', '=', 'meals.calendar_date_id')
             ->where('calendar_dates.date', '<', $before->toDateString())
             ->orderByDesc('calendar_dates.date')
             ->orderByDesc('meals.planned_at')
-            ->select('meals.*')
-            ->limit($limit)
-            ->get();
+            ->orderByDesc('meals.id')
+            ->select('meals.*');
     }
 
     /**

@@ -64,6 +64,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/bookmarks/{bookmark}', [BookmarkController::class, 'destroy'])->name('bookmarks.destroy');
 
     Route::get('/meals', [MealsController::class, 'index'])->name('meals.index');
+    Route::get('/meals/history', [MealsController::class, 'history'])->name('meals.history');
     Route::get('/meals/tags', [MealTagController::class, 'index'])->name('meals.tags.index');
     Route::post('/meals/tags', [MealTagController::class, 'store'])->name('meals.tags.store');
     Route::patch('/meals/tags/{tag}', [MealTagController::class, 'update'])->name('meals.tags.update');

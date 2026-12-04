@@ -33,6 +33,9 @@ function dayRow(User $user, string $date): ?CalendarDate
 
 beforeEach(function () {
     $this->travelTo('2026-11-16 10:00:00');
+
+    // The default, whatever MEALS_EARLIER_DAYS says in .env while trying things out.
+    config(['meals.earlier_days' => 7]);
 });
 
 it('asks guests to log in before planning', function () {
@@ -393,4 +396,64 @@ it('needs a name and a day from today on for a new meal, and reopens the sheet',
         ->assertSee('söndag 15 november');
 
     expect(Meal::query()->count())->toBe(0);
+});
+
+it('shows only the last days of earlier meals on the planner, as set in config', function () {
+    $user = User::factory()->create();
+    plannedMeal($user, '2026-11-14', ['name' => 'I förrgår']);
+    plannedMeal($user, '2026-11-10', ['name' => 'Förra måndagen']);
+
+    // 7 days back (the default): both are listed and nothing is older.
+    $this->actingAs($user)
+        ->get(route('meals.index', ['status' => 'planned']))
+        ->assertSeeInOrder([__('meals.earlier'), 'I förrgår', 'Förra måndagen'])
+        ->assertDontSee('href="'.route('meals.history').'"', false);
+
+    config(['meals.earlier_days' => 3]);
+
+    $this->actingAs($user)
+        ->get(route('meals.index', ['status' => 'planned']))
+        ->assertSee('I förrgår')
+        ->assertDontSee('Förra måndagen')
+        ->assertSee('href="'.route('meals.history').'"', false)
+        ->assertSee(__('meals.history_link'));
+});
+
+it('links to the history even when the last days have no meals', function () {
+    $user = User::factory()->create();
+    plannedMeal($user, '2026-11-01', ['name' => 'Gammal gryta']);
+
+    $this->actingAs($user)
+        ->get(route('meals.index', ['status' => 'planned']))
+        ->assertDontSee('Gammal gryta')
+        ->assertDontSee(__('meals.earlier'))
+        ->assertSee('href="'.route('meals.history').'"', false);
+});
+
+it('lists every earlier planned meal on the history page, newest first', function () {
+    $user = User::factory()->withFeatures(Feature::AddMealsToWishlist)->create();
+    plannedMeal($user, '2026-11-01', ['name' => 'Gammal gryta']);
+    plannedMeal($user, '2026-11-14', ['name' => 'I förrgår']);
+    plannedMeal($user, '2026-11-17', ['name' => 'Imorgon']);
+    $elsewhere = Context::query()->create(['name' => 'Annan']);
+    Meal::factory()->create(['name' => 'Annanstans', 'status' => MealStatus::Planned, 'context_id' => $elsewhere->id]);
+
+    $this->actingAs($user)
+        ->get(route('meals.history'))
+        ->assertSuccessful()
+        ->assertSee(__('meals.history_title'))
+        ->assertSee('data-section="f"', false)
+        ->assertSeeInOrder(['I förrgår', 'Gammal gryta'])
+        ->assertSee(__('meals.wish_again'))
+        ->assertDontSee('Imorgon')
+        ->assertDontSee('Annanstans');
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('meals.history'))
+        ->assertSuccessful()
+        ->assertDontSee(__('meals.wish_again'));
+});
+
+it('asks guests to log in before the history page', function () {
+    $this->get(route('meals.history'))->assertRedirect(route('login'));
 });

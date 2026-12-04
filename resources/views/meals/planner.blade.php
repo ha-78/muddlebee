@@ -67,27 +67,24 @@
             </x-ui.group>
         @endif
 
-        @if ($earlier->isNotEmpty())
-            <x-ui.group :heading="__('meals.earlier')">
-                @foreach ($earlier as $meal)
-                    <x-meal :meal="$meal">
-                        <x-slot:meta>{{ $meal->calendarDate->heading }}</x-slot:meta>
-                        @if ($canWish || auth()->user()->can('update', $meal))
-                            <x-slot:actions>
-                                @can('update', $meal)
-                                    <x-meals.edit-button :meal="$meal" />
-                                @endcan
-                                @if ($canWish)
-                                    <form method="POST" action="{{ route('meals.again', $meal) }}">
-                                        @csrf
-                                        <x-ui.button type="submit" variant="tonal">{{ __('meals.wish_again') }}</x-ui.button>
-                                    </form>
-                                @endif
-                            </x-slot:actions>
-                        @endif
-                    </x-meal>
-                @endforeach
-            </x-ui.group>
+        {{-- The last few days only (config meals.earlier_days); older meals are on the history page. --}}
+        @if ($earlier->isNotEmpty() || $hasOlder)
+            <div class="space-y-2">
+                @if ($earlier->isNotEmpty())
+                    <x-ui.group :heading="__('meals.earlier')">
+                        @foreach ($earlier as $meal)
+                            @include('meals.earlier-meal', ['meal' => $meal, 'canWish' => $canWish])
+                        @endforeach
+                    </x-ui.group>
+                @endif
+
+                @if ($hasOlder)
+                    <a href="{{ route('meals.history') }}" class="flex min-h-11 items-center justify-end gap-0.5 px-1 text-[14px] font-semibold text-accent">
+                        {{ __('meals.history_link') }}
+                        <x-icon name="chevron-right" size="4" stroke="2" />
+                    </a>
+                @endif
+            </div>
         @endif
     </div>
 

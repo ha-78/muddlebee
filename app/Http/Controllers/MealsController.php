@@ -41,6 +41,7 @@ class MealsController extends Controller
 
         if ($status === MealStatus::Planned) {
             $days = $calendar->days($user, today(), CalendarService::HORIZON);
+            $earlierFrom = today()->subDays((int) config('meals.earlier_days'));
             Collection::make($days->flatMap(fn ($day) => $day->loaded('meals'))->all())->load(['user', 'tag']);
 
             return view('meals.index', [
@@ -50,7 +51,8 @@ class MealsController extends Controller
                 'meals' => collect(),
                 'days' => $days,
                 'later' => $meals->plannedFrom($user, today()->addDays(CalendarService::HORIZON)),
-                'earlier' => $meals->plannedBefore($user, today()),
+                'earlier' => $meals->plannedBefore($user, today(), $earlierFrom),
+                'hasOlder' => $meals->hasPlannedBefore($user, $earlierFrom),
                 'shortlist' => $meals->list($user, MealStatus::Shortlist),
                 'highlight' => (string) $request->query('date'),
             ]);
@@ -65,6 +67,18 @@ class MealsController extends Controller
             'sort' => $sort,
             'meals' => $meals->list($user, $status, $sort),
             'shortlist' => $status === MealStatus::Wishlist ? $meals->list($user, MealStatus::Shortlist) : collect(),
+        ]);
+    }
+
+    /**
+     * Every meal planned before today, newest first: the page behind "Visa alla tidigare" on the planner.
+     */
+    public function history(Request $request, MealService $meals): View
+    {
+        Gate::authorize('viewAny', Meal::class);
+
+        return view('meals.history', [
+            'meals' => $meals->history($request->user(), today()),
         ]);
     }
 
