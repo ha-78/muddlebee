@@ -7,8 +7,9 @@
         <div class="min-w-0 space-y-2 lg:col-span-2">
             <x-calendar :today="$today" :tomorrow="$tomorrow" :days="$days" />
 
-            <div class="flex justify-end px-1">
-                <a href="{{ route('notices.index') }}" class="inline-flex items-center gap-0.5 text-[13px] font-medium text-muted">
+            {{-- A full-height (44 px) tap target with some space above, easy to hit on a phone. --}}
+            <div class="flex justify-end pt-1.5">
+                <a href="{{ route('notices.index') }}" class="-mr-1 inline-flex min-h-11 items-center gap-0.5 rounded-field px-3 text-[13px] font-medium text-muted">
                     {{ __('notices.all') }}
                     <x-icon name="chevron-right" size="4" stroke="2" />
                 </a>

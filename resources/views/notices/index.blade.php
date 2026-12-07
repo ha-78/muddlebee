@@ -31,6 +31,15 @@
                     <x-slot:badge><x-ui.badge>{{ __('calendar.tomorrow') }}</x-ui.badge></x-slot:badge>
                 @endif
 
+                {{-- A + per upcoming day opens "Ny notis" with that day filled in (only for those who may add notices). --}}
+                @if (! $past)
+                    @can('create', App\Models\Notice::class)
+                        <x-slot:actions>
+                            <x-calendar.add-notice :date="$day" class="size-9" />
+                        </x-slot:actions>
+                    @endcan
+                @endif
+
                 @foreach ($day->notices as $notice)
                     <x-notice-row :notice="$notice" :editable="! $past" />
                 @endforeach

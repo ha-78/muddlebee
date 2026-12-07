@@ -2,15 +2,23 @@
 
 {{-- One day on the start page, in the calendar's burgundy. A big box (today, tomorrow) has the date
      beside the day's notices and meals, with the + next to the notices; in a small box the whole box
-     adds a notice, except the notices and meals on it, with a small + in the bottom-right corner. --}}
+     adds a notice, except the notices and meals on it, with a small + in the bottom-right corner.
+     Saturdays and Sundays get a ring in the accent color and three small sparkles on the top-left corner. --}}
+@php($weekend = $date->date->isWeekend())
+
 <article
     data-color="{{ \App\Enums\Section::Calendar->color() }}"
     {{ $attributes->class([
         'rounded-[20px] bg-tonal text-tonal-ink',
+        'ring-2 ring-inset ring-accent' => $weekend,
         'relative flex gap-3.5 p-4' => $big,
         'relative flex min-w-0 flex-col gap-1.5 px-2.5 pt-2.5 pb-9' => ! $big,
     ]) }}
 >
+    @if ($weekend)
+        <x-calendar.weekend-sparkles @class(['-top-[9px] left-[6px] w-9' => $big, '-top-[9px] left-0 w-7.5' => ! $big]) />
+    @endif
+
     @if ($big && \App\Enums\Season::is(\App\Enums\Season::Christmas))
         <x-season.holly class="absolute -top-3 -right-2 z-10 w-11" />
     @endif
@@ -25,7 +33,7 @@
             </time>
         </div>
     @else
-        <time datetime="{{ $date->datetime }}" class="flex min-w-0 items-baseline-last gap-2 px-0.5">
+        <time datetime="{{ $date->datetime }}" @class(['flex min-w-0 items-baseline-last gap-2 px-0.5', 'mt-1.5' => $weekend])>
             <span class="text-[34px] leading-none font-bold tabular-nums">{{ $date->day }}</span>
             <span class="flex min-w-0 flex-col text-[12px] leading-tight">
                 <span class="truncate font-bold uppercase tracking-wide">{{ $date->weekday }}</span>

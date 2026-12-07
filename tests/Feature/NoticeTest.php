@@ -338,3 +338,29 @@ it('returns to the all notices page after a change made there', function () {
         ->patch(route('notices.update', $notice), ['date' => '2026-11-17', 'body' => 'Flyttad'])
         ->assertRedirect(route('notices.index'));
 });
+
+it('puts a + on each upcoming day on the notices page for those who may add notices', function () {
+    $author = User::factory()->withFeatures(Feature::CreateNotifications)->create();
+    noticeOn($author, '2026-11-16', ['body' => 'Imorgon']);
+    noticeOn($author, '2026-11-20', ['body' => 'Fredag']);
+    noticeOn($author, '2026-11-10', ['body' => 'Förra veckan']);
+
+    $upcoming = $this->actingAs($author)
+        ->get(route('notices.index'))
+        ->assertSuccessful()
+        ->assertSee("\$dispatch('notice-date', '2026-11-16')", false)
+        ->assertSee("\$dispatch('notice-date', '2026-11-20')", false)
+        ->getContent();
+
+    expect(substr_count($upcoming, "\$dispatch('notice-date'"))->toBe(2);
+
+    $this->actingAs($author)
+        ->get(route('notices.index', ['past' => 1]))
+        ->assertSee('Förra veckan')
+        ->assertDontSee("\$dispatch('notice-date'", false);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('notices.index'))
+        ->assertSee('Imorgon')
+        ->assertDontSee("\$dispatch('notice-date'", false);
+});
