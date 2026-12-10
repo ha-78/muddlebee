@@ -31,9 +31,12 @@ class NoticeController extends Controller
             $request->validated('body'),
             $request->validated('time'),
             $request->isPublic(),
+            $request->days(),
         );
 
-        return back(fallback: route('home'))->with('status', __('notices.created'));
+        $message = $request->days() > 1 ? __('notices.created_days', ['count' => $request->days()]) : __('notices.created');
+
+        return back(fallback: route('home'))->with('status', $message);
     }
 
     public function update(UpdateNoticeRequest $request, Notice $notice, NoticeService $notices): RedirectResponse

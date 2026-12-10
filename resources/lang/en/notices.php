@@ -21,6 +21,9 @@ return [
     'cancel' => 'Cancel',
     'confirm_delete' => 'Delete this notification?',
     'created' => 'The notification is saved.',
+    'days' => 'Number of days',
+    'days_option' => '{1} 1 day|[2,*] :count days',
+    'created_days' => 'The notice is saved on :count days in a row.',
     'updated' => 'The notification is updated.',
     'deleted' => 'The notification is deleted.',
 ];

@@ -364,3 +364,62 @@ it('puts a + on each upcoming day on the notices page for those who may add noti
         ->assertSee('Imorgon')
         ->assertDontSee("\$dispatch('notice-date'", false);
 });
+
+it('offers "Antal dagar" in the new-notice sheet on the notices page only', function () {
+    $author = User::factory()->withFeatures(Feature::CreateNotifications)->create();
+
+    $this->actingAs($author)
+        ->get(route('notices.index'))
+        ->assertSuccessful()
+        ->assertSee('name="days"', false)
+        ->assertSee(__('notices.days'))
+        ->assertSee(trans_choice('notices.days_option', 14, ['count' => 14]))
+        ->assertDontSee('value="15"', false);
+
+    $this->actingAs($author)
+        ->get(route('home'))
+        ->assertDontSee('name="days"', false);
+});
+
+it('adds the same notice on several days in a row', function () {
+    $author = User::factory()->withFeatures(Feature::CreateNotifications)->create();
+
+    $this->actingAs($author)
+        ->from(route('notices.index'))
+        ->post(route('notices.store'), [
+            'form' => 'new-notice',
+            'date' => '2026-11-30',
+            'body' => 'Kalas',
+            'time' => '18:00',
+            'private' => '1',
+            'days' => '3',
+        ])
+        ->assertRedirect(route('notices.index'))
+        ->assertSessionHas('status', __('notices.created_days', ['count' => 3]));
+
+    $notices = Notice::query()->with('calendarDate')->get()->sortBy(fn (Notice $notice) => $notice->calendarDate->date)->values();
+
+    expect($notices)->toHaveCount(3)
+        ->and($notices->map(fn (Notice $notice) => $notice->calendarDate->date->toDateString())->all())
+        ->toBe(['2026-11-30', '2026-12-01', '2026-12-02'])
+        ->and($notices->pluck('body')->unique()->all())->toBe(['Kalas'])
+        ->and($notices->every(fn (Notice $notice) => ! $notice->is_public && $notice->user_id === $author->id))->toBeTrue();
+});
+
+it('keeps one notice without "Antal dagar" and refuses more than 14 days', function () {
+    $author = User::factory()->withFeatures(Feature::CreateNotifications)->create();
+
+    $this->actingAs($author)
+        ->post(route('notices.store'), ['date' => '2026-11-16', 'body' => 'En gång'])
+        ->assertSessionHas('status', __('notices.created'));
+
+    $this->actingAs($author)
+        ->post(route('notices.store'), ['date' => '2026-11-16', 'body' => 'För länge', 'days' => '15'])
+        ->assertSessionHasErrors('days');
+
+    $this->actingAs($author)
+        ->post(route('notices.store'), ['date' => '2026-11-16', 'body' => 'Noll', 'days' => '0'])
+        ->assertSessionHasErrors('days');
+
+    expect(Notice::query()->pluck('body')->all())->toBe(['En gång']);
+});

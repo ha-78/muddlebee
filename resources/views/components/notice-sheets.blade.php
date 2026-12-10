@@ -1,7 +1,8 @@
-@props(['defaultDate'])
+@props(['defaultDate', 'repeatable' => false])
 
 {{-- The "Ny notis" and "Ändra notis" sheets. A day opens them with window events: "notice-date"
      (a Y-m-d) before "new-notice", or "edit-notice" (Notice::toEditor()) before opening "edit-notice".
+     With "repeatable" (the notices page) "Ny notis" also has "Antal dagar": the same notice on 1–14 days in a row.
      After a failed save, the sheet that was used opens again with what was typed. --}}
 @php
     $failed = $errors->any() ? old('form') : null;
@@ -34,6 +35,16 @@
                 <x-ui.field :label="__('notices.date')" name="date" id="new-notice-date" type="date" x-model="date" :min="$defaultDate" required :show-error="$failed === 'new-notice'" />
                 <x-ui.field :label="__('notices.body')" name="body" id="new-notice-body" :value="$failed === 'new-notice' ? old('body') : ''" required maxlength="255" :show-error="$failed === 'new-notice'" data-autofocus />
                 <x-ui.field :label="__('notices.time').' ('.__('notices.time_hint').')'" name="time" id="new-notice-time" type="time" :value="$failed === 'new-notice' ? old('time') : ''" :show-error="$failed === 'new-notice'" />
+                @if ($repeatable)
+                    <x-ui.field
+                        :label="__('notices.days')"
+                        name="days"
+                        id="new-notice-days"
+                        :options="collect(range(1, App\Http\Requests\StoreNoticeRequest::MAX_DAYS))->mapWithKeys(fn (int $count) => [$count => trans_choice('notices.days_option', $count, ['count' => $count])])->all()"
+                        :selected="$failed === 'new-notice' ? old('days', 1) : 1"
+                        :show-error="$failed === 'new-notice'"
+                    />
+                @endif
                 <x-ui.switch :label="__('notices.private')" name="private" icon="lock" :checked="$failed === 'new-notice' && old('private')" />
 
                 <div class="flex gap-2 pt-1">

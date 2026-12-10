@@ -12,7 +12,7 @@
 @endcan
 
 @section('content')
-    <x-notice-sheets :default-date="today()->toDateString()" />
+    <x-notice-sheets :default-date="today()->toDateString()" repeatable />
 
     <div class="space-y-5">
         <x-ui.segmented

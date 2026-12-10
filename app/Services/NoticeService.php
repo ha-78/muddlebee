@@ -54,19 +54,31 @@ class NoticeService
             ->with(['notices' => fn ($query) => $query->visibleTo($user)->inDayOrder()->with('user')]);
     }
 
-    public function create(User $actor, CarbonInterface $day, string $body, ?string $time, bool $isPublic): Notice
+    /**
+     * Add a notice on $day, and with $days above 1 the same notice on that many days in a row
+     * (one notice per day). Returns the first one.
+     */
+    public function create(User $actor, CarbonInterface $day, string $body, ?string $time, bool $isPublic, int $days = 1): Notice
     {
         if (! $actor->can('create', Notice::class)) {
             throw new AuthorizationException;
         }
 
-        return DB::transaction(function () use ($actor, $day, $body, $time, $isPublic): Notice {
-            return $this->calendar->findOrCreate($actor, $day)->notices()->create([
-                'user_id' => $actor->getKey(),
-                'body' => $body,
-                'time' => $time,
-                'is_public' => $isPublic,
-            ]);
+        return DB::transaction(function () use ($actor, $day, $body, $time, $isPublic, $days): Notice {
+            $first = null;
+
+            for ($offset = 0; $offset < max(1, $days); $offset++) {
+                $notice = $this->calendar->findOrCreate($actor, $day->copy()->addDays($offset))->notices()->create([
+                    'user_id' => $actor->getKey(),
+                    'body' => $body,
+                    'time' => $time,
+                    'is_public' => $isPublic,
+                ]);
+
+                $first ??= $notice;
+            }
+
+            return $first;
         });
     }
 

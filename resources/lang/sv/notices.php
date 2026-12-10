@@ -21,6 +21,9 @@ return [
     'cancel' => 'Avbryt',
     'confirm_delete' => 'Ta bort den här notisen?',
     'created' => 'Notisen är sparad.',
+    'days' => 'Antal dagar',
+    'days_option' => '{1} 1 dag|[2,*] :count dagar',
+    'created_days' => 'Notisen är sparad på :count dagar i rad.',
     'updated' => 'Notisen är ändrad.',
     'deleted' => 'Notisen är borttagen.',
 ];
